@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minoş Games</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial;
+    background:linear-gradient(135deg,#050505,#111111,#1a1a1a);
+    color:white;
+    text-align:center;
+}
+
+/* INTRO */
+#intro{
+    position:fixed;
+    width:100%;
+    height:100%;
+    background:black;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    z-index:9999;
+}
+
+.neon{
+    font-size:60px;
+    color:#ff2d55;
+    text-shadow:0 0 10px #ff2d55,0 0 30px #ff2d55;
+}
+
+/* MENU */
+#menu{
+    height:100vh;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+}
+
+h1{
+    color:#ff2d55;
+    text-shadow:0 0 20px #ff2d55;
+}
+
+.btn{
+    width:260px;
+    padding:15px;
+    margin:8px;
+    font-size:18px;
+    border:none;
+    border-radius:15px;
+    cursor:pointer;
+    background:#00ff88;
+    color:black;
+    font-weight:bold;
+    box-shadow:0 0 10px #00ff88;
+}
+
+/* SCREENS */
+#game,#boss{
+    display:none;
+    padding-top:30px;
+}
+
+input,select{
+    padding:10px;
+    font-size:18px;
+    border:none;
+    border-radius:10px;
+    text-align:center;
+}
+</style>
+</head>
+
+<body>
+
+<!-- INTRO -->
+<div id="intro">
+    <h1 class="neon">Minoş Games</h1>
+</div>
+
+<!-- MENU -->
+<div id="menu">
+
+    <h1>🧮 MINOŞ GAMES</h1>
+
+    <p>🪙 Puan: <span id="menuCoins">0</span></p>
+
+    <button class="btn" onclick="startGame()">▶ Oyna</button>
+    <button class="btn" onclick="startBoss()">👹 Boss Fight</button>
+    <button class="btn" onclick="resetAll()">🔁 Sıfırla</button>
+
+</div>
+
+<!-- GAME -->
+<div id="game">
+
+    <h2>🧮 Soru</h2>
+
+    <select id="difficulty">
+        <option value="easy">Kolay (60 sn)</option>
+        <option value="medium">Orta (30 sn)</option>
+        <option value="hard">Zor (15 sn)</option>
+    </select>
+
+    <h3 id="question"></h3>
+
+    <input type="number" id="answer">
+
+    <br>
+
+    <button onclick="checkAnswer()">Cevapla</button>
+
+    <p>🪙 Puan: <span id="coins">0</span></p>
+    <p>❤️ Can: <span id="lives">3</span></p>
+    <p>⏱ Süre: <span id="timer">0</span></p>
+
+    <p id="result"></p>
+
+    <button onclick="backMenu()">⬅ Menü</button>
+</div>
+
+<!-- BOSS -->
+<div id="boss">
+
+    <h1>👹 MATEMATİK CANAVARI</h1>
+
+    <h2 id="bossQuestion"></h2>
+
+    <input type="number" id="bossAnswer">
+
+    <br>
+
+    <button onclick="checkBossAnswer()">Cevapla</button>
+
+    <p>⏱ Süre: <span id="bossTimer">10</span></p>
+    <p>💀 Yaklaşma: <span id="danger">0</span>/3</p>
+    <p>🪙 Boss Puan: <span id="bossCoins">0</span></p>
+
+    <p id="bossResult"></p>
+
+    <button onclick="backMenu()">⬅ Menü</button>
+</div>
+
+<script>
+
+/* INTRO */
+window.onload=function(){
+    setTimeout(()=>{
+        document.getElementById("intro").style.display="none";
+        document.getElementById("menu").style.display="flex";
+    },3000);
+};
+
+/* GLOBAL */
+let answer;
+let coins=0;
+let bossCoins=0;
+let totalCoins=0;
+let lives=3;
+let time;
+let interval;
+
+/* MENU */
+function startGame(){
+    hideAll();
+    document.getElementById("game").style.display="block";
+    generateQuestion();
+}
+
+function startBoss(){
+    hideAll();
+    document.getElementById("boss").style.display="block";
+    generateBoss();
+}
+
+function backMenu(){
+    hideAll();
+    document.getElementById("menu").style.display="flex";
+}
+
+function hideAll(){
+    document.getElementById("menu").style.display="none";
+    document.getElementById("game").style.display="none";
+    document.getElementById("boss").style.display="none";
+}
+
+/* RESET */
+function resetAll(){
+    coins=0;
+    bossCoins=0;
+    totalCoins=0;
+    lives=3;
+    updateUI();
+    alert("🔁 Sıfırlandı!");
+}
+
+function updateUI(){
+    document.getElementById("coins").innerText=coins;
+    document.getElementById("bossCoins").innerText=bossCoins;
+    document.getElementById("menuCoins").innerText=totalCoins;
+    document.getElementById("lives").innerText=lives;
+}
+
+/* GAME */
+function generateQuestion(){
+
+    clearInterval(interval);
+
+    let diff=document.getElementById("difficulty").value;
+
+    let max=20;
+    let timer=60;
+
+    if(diff==="medium"){max=50;timer=30;}
+    if(diff==="hard"){max=100;timer=15;}
+
+    let a=Math.floor(Math.random()*max)+1;
+    let b=Math.floor(Math.random()*max)+1;
+
+    let ops=["+","-","*","/"];
+    let op=ops[Math.floor(Math.random()*ops.length)];
+
+    if(op==="+") answer=a+b;
+
+    if(op==="-"){
+        if(a<b){[a,b]=[b,a];}
+        answer=a-b;
+    }
+
+    if(op==="*") answer=a*b;
+
+    if(op==="/"){
+        answer=Math.floor(Math.random()*10)+1;
+        b=Math.floor(Math.random()*10)+1;
+        a=answer*b;
+
+        document.getElementById("question").innerText=
+        `${a} ÷ ${b} = ?`;
+
+    } else {
+        document.getElementById("question").innerText=
+        `${a} ${op} ${b} = ?`;
+    }
+
+    time=timer;
+
+    document.getElementById("answer").value=""; // ⭐ INPUT TEMİZ
+
+    interval=setInterval(()=>{
+        time--;
+        document.getElementById("timer").innerText=time;
+
+        if(time<=0){
+            lives--;
+            updateUI();
+            checkGameOver();
+            generateQuestion();
+        }
+    },1000);
+}
+
+function checkAnswer(){
+
+    let user=Number(document.getElementById("answer").value);
+
+    if(user===answer){
+        coins+=10;
+        totalCoins+=10;
+        document.getElementById("result").innerText="✅ Doğru!";
+    } else {
+        lives--;
+        document.getElementById("result").innerText="❌ Yanlış!";
+    }
+
+    updateUI();
+    checkGameOver();
+    generateQuestion();
+}
+
+function checkGameOver(){
+    if(lives<=0){
+        alert("💀 Oyun Bitti!");
+        backMenu();
+    }
+}
+
+/* BOSS */
+let bossAnswer;
+let bossTime=10;
+let bossInterval;
+let danger=0;
+
+function generateBoss(){
+
+    clearInterval(bossInterval);
+
+    let a=Math.floor(Math.random()*20)+1;
+    let b=Math.floor(Math.random()*20)+1;
+
+    let ops=["+","-","*"];
+    let op=ops[Math.floor(Math.random()*ops.length)];
+
+    if(op==="+") bossAnswer=a+b;
+    if(op==="-") bossAnswer=a-b;
+    if(op==="*") bossAnswer=a*b;
+
+    document.getElementById("bossQuestion").innerText=
+    `${a} ${op} ${b} = ?`;
+
+    document.getElementById("bossAnswer").value=""; // ⭐ TEMİZ
+
+    bossTime=10;
+
+    bossInterval=setInterval(()=>{
+        bossTime--;
+        document.getElementById("bossTimer").innerText=bossTime;
+
+        if(bossTime<=0) bossMiss();
+
+    },1000);
+}
+
+function checkBossAnswer(){
+
+    let user=Number(document.getElementById("bossAnswer").value);
+
+    if(user===bossAnswer){
+        bossCoins+=50;
+        totalCoins+=50;
+        document.getElementById("bossResult").innerText="✅ Vurdun!";
+    } else {
+        bossMiss();
+    }
+
+    updateUI();
+}
+
+function bossMiss(){
+
+    danger++;
+    document.getElementById("danger").innerText=danger;
+
+    if(danger>=3){
+        alert("💀 Canavar seni yakaladı!");
+        backMenu();
+    } else {
+        generateBoss();
+    }
+}
+
+</script>
+
+</body>
+</html>
